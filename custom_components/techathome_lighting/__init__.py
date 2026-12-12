@@ -1,5 +1,5 @@
 from homeassistant.core import callback
-from homeassistant.helpers import area_registry as ar, device_registry as dr, entity_registry as er, label_registry as lr
+from homeassistant.helpers import area_registry as ar, device_registry as dr, entity_registry as er, label_registry as lr, floor_registry as fr
 from homeassistant.helpers.event import async_track_state_change_event
 from .model import summarize
 from homeassistant.util import slugify
@@ -8,7 +8,7 @@ import logging
 _LOGGER = logging.getLogger(__name__)
 
 DOMAIN = "techathome_lighting"
-VERSION = "1.0.2"
+VERSION = "1.1.0"
 PLATFORMS = ["sensor", "binary_sensor"]
 
 async def async_setup_entry(hass, entry):
@@ -82,7 +82,7 @@ class Engine:
 
     @callback
     def start(self):
-        for event in ("entity_registry_updated", "device_registry_updated", "area_registry_updated", "label_registry_updated", "homeassistant_started"):
+        for event in ("entity_registry_updated", "device_registry_updated", "area_registry_updated", "floor_registry_updated", "label_registry_updated", "homeassistant_started"):
             self.unsubs.append(self.hass.bus.async_listen(event, self.schedule))
         self.refresh()
 
@@ -111,10 +111,13 @@ class Engine:
         labels = {l.name.strip().casefold(): l.label_id for l in lr.async_get(self.hass).async_list_labels()}
         illumination = labels.get("iluminação")
         exterior = labels.get("exterior")
-        areas = {a.id: a.name for a in ar.async_get(self.hass).async_list_areas()}
+        areas = {a.id: a for a in ar.async_get(self.hass).async_list_areas()}
+        floors = {f.floor_id: f.name for f in fr.async_get(self.hass).async_list_floors()}
         devices = dr.async_get(self.hass)
         rows = {}
         scopes = {"global": "Global", "interior": "Interior", "exterior": "Exterior"}
+        scopes.update({"floor:" + fid: name for fid, name in floors.items()})
+        self.area_floors = {aid: a.floor_id for aid, a in areas.items() if a.floor_id in floors}
         for e in er.async_get(self.hass).entities.values():
             if e.domain not in ("light", "switch") or e.disabled_by is not None or not illumination or illumination not in e.labels:
                 continue
@@ -125,7 +128,7 @@ class Engine:
             outside = exterior is not None and exterior in e.labels
             rows[e.entity_id] = (area, outside)
             if area:
-                scopes["area:" + area] = areas[area]
+                scopes["area:" + area] = areas[area].name
         if set(rows) != set(self.rows) or self.state_unsub is None:
             if self.state_unsub:
                 self.state_unsub()
@@ -150,6 +153,8 @@ class Engine:
             buckets["exterior" if outside else "interior"].append(row)
             if area:
                 buckets["area:" + area].append(row)
+                if floor := self.area_floors.get(area):
+                    buckets["floor:" + floor].append(row)
         self.data = {key: summarize(rows) for key, rows in buckets.items()}
         self.members = {key: [eid for eid, _ in rows] for key, rows in buckets.items()}
         area_keys = [k for k in buckets if k.startswith("area:")]
