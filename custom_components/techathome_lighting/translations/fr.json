@@ -1,0 +1,98 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Tech@Home Lighting",
+        "description": "Tech@Home Lighting"
+      }
+    },
+    "abort": {
+      "already_configured": "Déjà configuré"
+    }
+  },
+  "entity": {
+    "sensor": {
+      "total": {
+        "name": "Total"
+      },
+      "on": {
+        "name": "Allumés"
+      },
+      "off": {
+        "name": "Éteints"
+      },
+      "unavailable": {
+        "name": "Indisponibles"
+      },
+      "status": {
+        "name": "État"
+      },
+      "areas_total": {
+        "name": "Zones avec éclairage"
+      },
+      "areas_on": {
+        "name": "Zones éclairées"
+      },
+      "areas_off": {
+        "name": "Zones entièrement éteintes"
+      },
+      "areas_unavailable": {
+        "name": "Zones avec indisponibilités"
+      },
+      "no_area": {
+        "name": "Sans zone"
+      },
+      "on_percentage": {
+        "name": "Pourcentage allumé"
+      },
+      "availability_percentage": {
+        "name": "Disponibilité"
+      },
+      "interior_total": {
+        "name": "Intérieur - Total"
+      },
+      "interior_on": {
+        "name": "Intérieur - Allumés"
+      },
+      "interior_off": {
+        "name": "Intérieur - Éteints"
+      },
+      "interior_unavailable": {
+        "name": "Intérieur - Indisponibles"
+      },
+      "interior_status": {
+        "name": "Intérieur - État"
+      },
+      "exterior_total": {
+        "name": "Extérieur - Total"
+      },
+      "exterior_on": {
+        "name": "Extérieur - Allumés"
+      },
+      "exterior_off": {
+        "name": "Extérieur - Éteints"
+      },
+      "exterior_unavailable": {
+        "name": "Extérieur - Indisponibles"
+      },
+      "exterior_status": {
+        "name": "Extérieur - État"
+      }
+    },
+    "binary_sensor": {
+      "on": {
+        "name": "Éclairage actif"
+      },
+      "interior_on": {
+        "name": "Intérieur - Éclairage actif"
+      },
+      "exterior_on": {
+        "name": "Extérieur - Éclairage actif"
+      },
+      "exterior_exists": {
+        "name": "Extérieur - Éclairage présent"
+      }
+    }
+  }
+}
+
