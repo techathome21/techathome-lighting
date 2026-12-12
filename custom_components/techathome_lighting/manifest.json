@@ -1,6 +1,10 @@
 {
   "domain": "techathome_lighting",
   "name": "Tech@Home Lighting",
+  "categories": [
+    "helpers.calculate_value",
+    "lighting"
+  ],
   "codeowners": [
     "@techathome21"
   ],
