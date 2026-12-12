@@ -11,6 +11,8 @@ First public release, functionally validated in the Tech@Home LAB.
 - Automatic registry migration of legacy area entity IDs, including renamed areas and collision suffixes, preserving unique IDs.
 - Migration diagnostics and device software version.
 - Portuguese, English and French entity name translations; textual states remain Portuguese.
+- HACS and Hassfest validation workflows, static checks and independent regression tests.
+- Bilingual installation, update, migration, diagnostics and release documentation.
 
 LAB validation: 14 lighting entities, seven areas, 68 integration entities, 42/42 area entity IDs migrated, restart persistence and event updates passed.
 

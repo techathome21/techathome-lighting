@@ -1,31 +1,104 @@
 # Tech@Home Lighting
 
-Home Assistant custom integration for automatic lighting monitoring by labels and areas.
+Home Assistant custom integration for automatic, event-driven lighting monitoring by native labels and areas.
+
+**Version:** 1.0.2 · **State:** LAB validated on 12 December 2026 · **Declared minimum:** Home Assistant 2026.11.0 · **License:** MIT
 
 ## Português
 
-Versão 1.0.2 — validada funcionalmente no LAB Tech@Home em 12/12/2026.
+### Instalação através do HACS
 
-Instalação manual: copiar `custom_components/techathome_lighting` para `/config/custom_components/`, reiniciar o Home Assistant e adicionar Tech@Home Lighting em Definições → Dispositivos e Serviços. Para HACS, adicionar este repositório personalizado na categoria Integration.
+1. No HACS, abra o menu e selecione **Repositórios personalizados**.
+2. Introduza `https://github.com/techathome21/techathome-lighting` e escolha a categoria **Integration**.
+3. Procure **Tech@Home Lighting**, instale a versão publicada e reinicie o Home Assistant.
+4. Aceda a **Definições → Dispositivos e Serviços → Adicionar integração** e selecione **Tech@Home Lighting**.
 
-Aplicar a etiqueta `Iluminação` diretamente às entidades `light` e `switch`; aplicar também `Exterior` às exteriores. A área da entidade tem precedência sobre a do dispositivo. Não etiquetar simultaneamente grupos e membros. Entidades desativadas são excluídas; estados desconhecidos ou indisponíveis são contabilizados como indisponíveis. Sem YAML, polling ou comandos de controlo.
+Esta distribuição é feita como repositório personalizado; o projeto não foi submetido ao catálogo oficial HACS. A instalação desta release através do HACS permanece como teste final pendente no LAB.
 
-Sensores globais, interiores, exteriores e por área disponibilizam total, ligados, desligados, indisponíveis e estado textual. Sensores binários indicam iluminação ativa e existência de exterior. Diagnóstico global inclui áreas, disponibilidade, percentagem ligada e entidades sem área.
+### Instalação manual e atualização
 
-IDs: `sensor.techathome_lighting_<metric>`, `sensor.techathome_lighting_interior_<metric>`, `sensor.techathome_lighting_exterior_<metric>`, `sensor.techathome_lighting_area_<area_id>_<metric>`. Atributos: `scope`, `area_id`, `area_name`.
+Copie `custom_components/techathome_lighting` para `/config/custom_components/techathome_lighting`, reinicie o Home Assistant e adicione a integração através da interface. Antes de atualizar, crie uma cópia de segurança, substitua a pasta da integração e reinicie o Core. Não existe configuração YAML.
+
+### Configuração de etiquetas e áreas
+
+- Aplique `Iluminação` diretamente às entidades `light` e `switch` monitorizadas.
+- Aplique também `Exterior` aos circuitos exteriores.
+- A área da entidade tem precedência sobre a área do dispositivo.
+- Não etiquete simultaneamente grupos e respetivos membros, para evitar dupla contagem.
+- Entidades desativadas são excluídas. Estados `unknown` e `unavailable` são contabilizados como indisponíveis.
+
+A descoberta e as atualizações são orientadas a eventos; a integração não faz polling nem envia comandos de controlo.
+
+### Entidades e atributos
+
+Existem âmbitos global, interior, exterior e por área. Os sensores expõem `total`, `on`, `off`, `unavailable` e `status`; o âmbito global acrescenta diagnósticos de áreas, entidades sem área e percentagens. Os sensores binários indicam iluminação ativa e, no exterior, a existência de iluminação.
+
+Contrato de Entity ID:
+
+```text
+techathome_lighting_<metric>
+techathome_lighting_interior_<metric>
+techathome_lighting_exterior_<metric>
+techathome_lighting_area_<area_id>_<metric>
+```
+
+Cada entidade preserva os atributos `scope`, `area_id` e `area_name`. O `area_id` é a identidade estável; `area_name` é apenas a designação apresentada.
+
+Exemplo de cartão Entities:
+
+```yaml
+type: entities
+title: Iluminação
+entities:
+  - entity: sensor.techathome_lighting_total
+  - entity: sensor.techathome_lighting_on
+  - entity: sensor.techathome_lighting_on_percentage
+  - entity: binary_sensor.techathome_lighting_exterior_exists
+```
+
+### Migração, diagnóstico e limitações
+
+Na primeira configuração da versão 1.0.2, Entity IDs antigos por nome de área são normalizados para o `area_id`, incluindo IDs com sufixo `_2`. Os Unique IDs não mudam. Destinos ocupados e IDs personalizados fora do padrão antigo são preservados; IDs personalizados que coincidam com esse padrão podem ser normalizados. Reveja dashboards e automações que referenciem IDs antigos.
+
+Para diagnosticar: confirme as etiquetas e áreas na interface, verifique os sensores `unavailable` e `no_area`, consulte **Definições → Sistema → Registos** por `techathome_lighting` e recarregue a integração após alterações estruturais inesperadas. Não partilhe cópias de segurança ou registos com credenciais.
+
+O estado textual permanece em português. A estabilidade prolongada, instalações de maior dimensão e a instalação/atualização HACS desta release continuam em avaliação. A versão mínima declarada é 2026.11.0; não é declarada compatibilidade independente com outras versões.
 
 ## English
 
-Version 1.0.2 — functional LAB validation completed on 2026-12-12.
+### HACS installation
 
-Manual installation: copy `custom_components/techathome_lighting` to `/config/custom_components/`, restart Home Assistant and add Tech@Home Lighting under Devices & services. For HACS, add this repository as a custom Integration repository.
+1. In HACS, open the menu and choose **Custom repositories**.
+2. Enter `https://github.com/techathome21/techathome-lighting` and select **Integration**.
+3. Find **Tech@Home Lighting**, install the published version, and restart Home Assistant.
+4. Go to **Settings → Devices & services → Add integration** and select **Tech@Home Lighting**.
 
-Apply the `Iluminação` label directly to light/switch entities and additionally `Exterior` to outdoor lighting. Entity area takes precedence over device area. Do not label both groups and their members. Disabled entities are excluded; unknown or unavailable states count as unavailable. No YAML, polling or control commands.
+Distribution currently uses a custom repository; the project has not been submitted to the default HACS catalog. Installing this release through HACS remains a final LAB acceptance test.
 
-Global, indoor, outdoor and area scopes expose total, on, off, unavailable and textual status sensors. Binary sensors indicate active lighting and outdoor lighting existence. Global diagnostics include area counts, availability, on percentage and entities without areas. Entity names are translated into PT/EN/FR; textual status remains Portuguese.
+### Manual installation and update
 
-## Upgrade / Atualização
+Copy `custom_components/techathome_lighting` to `/config/custom_components/techathome_lighting`, restart Home Assistant, and add the integration in the UI. Before an update, create a backup, replace the integration directory, and restart Core. No YAML configuration is used.
 
-Back up Home Assistant and restart Core after replacing files. Area entity IDs are normalized using registry unique IDs, independently of renamed areas. Unique IDs remain unchanged. Custom IDs outside the legacy naming pattern and occupied targets are preserved; custom IDs matching the pattern may be renamed. Review dashboard and automation references. Removed scopes become unavailable until reload; device display names may require reload or manual adjustment.
+### Labels and areas
 
-LAB results: 14 lighting entities, 7 areas, 68 generated entities, 42/42 area IDs migrated, restart persistence and event updates passed. Long-term stability, larger installations and HACS installation remain to be verified.
+- Apply `Iluminação` directly to monitored `light` and `switch` entities.
+- Also apply `Exterior` to outdoor circuits.
+- The entity area takes precedence over its device area.
+- Do not label both groups and their members, to avoid double counting.
+- Disabled entities are excluded. `unknown` and `unavailable` states count as unavailable.
+
+Discovery and updates are event-driven. The integration does not poll and does not send control commands.
+
+### Entities, migration, and support
+
+Global, indoor, outdoor, and per-area scopes provide `total`, `on`, `off`, `unavailable`, and `status` sensors. Global diagnostics add area counts, unassigned entities, and percentages. Binary sensors report active lighting and outdoor-lighting existence. Every entity exposes `scope`, `area_id`, and `area_name`.
+
+Version 1.0.2 normalizes legacy area-name Entity IDs to stable area IDs, including `_2` suffixes, without changing Unique IDs. Occupied targets and custom IDs outside the legacy pattern are preserved. Review dashboard and automation references after upgrading.
+
+For diagnosis, verify labels and areas, inspect the `unavailable` and `no_area` diagnostics, and search Home Assistant logs for `techathome_lighting`. Entity names are available in Portuguese, English, and French; textual status values remain Portuguese.
+
+Long-term stability, larger installations, and HACS installation/update of this release remain under evaluation. The declared minimum is Home Assistant 2026.11.0; compatibility with other versions is not independently claimed.
+
+## Development and releases
+
+The repository includes independent simulated regression tests plus Python, JSON, HACS, and Hassfest validation. See [RELEASING.md](RELEASING.md) for the manual semantic-versioning process and [CHANGELOG.md](CHANGELOG.md) for release history.
