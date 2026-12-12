@@ -12,11 +12,11 @@ class LightingEntity(Entity):
         self.engine, self.scope, self.metric = engine, scope, metric
         self._attr_unique_id = f"{scope}:{metric}"
         name = engine.scopes[scope]
-        suffix = "area_" + slugify(scope[5:]) + "_" if scope.startswith("area:") else "" if scope == "global" else scope + "_"
+        suffix = scope.split(":", 1)[0] + "_" + slugify(scope.split(":", 1)[1]) + "_" if scope.startswith(("area:", "floor:")) else "" if scope == "global" else scope + "_"
         self.entity_id = f"{platform}.{DOMAIN}_{suffix}{metric}"
         self._attr_translation_key = metric
-        self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, scope if scope.startswith('area:') else 'global')}, name=f"Tech@Home Lighting - {name}" if scope.startswith('area:') else "Tech@Home Lighting", manufacturer="Tech@Home", sw_version=VERSION, suggested_area=name if scope.startswith('area:') else None)
-        if not scope.startswith('area:') and scope != 'global':
+        self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, scope if scope.startswith(('area:', 'floor:')) else 'global')}, name=f"Tech@Home Lighting - Piso {name}" if scope.startswith('floor:') else f"Tech@Home Lighting - {name}" if scope.startswith('area:') else "Tech@Home Lighting", manufacturer="Tech@Home", sw_version=VERSION, suggested_area=name if scope.startswith('area:') else None)
+        if not scope.startswith(('area:', 'floor:')) and scope != 'global':
             self._attr_translation_key = scope + '_' + metric
 
     @property
@@ -25,7 +25,7 @@ class LightingEntity(Entity):
 
     @property
     def extra_state_attributes(self):
-        return {"scope": self.scope, "area_id": self.scope[5:] if self.scope.startswith('area:') else None, "area_name": self.engine.scopes.get(self.scope)}
+        return {"scope": self.scope, "area_id": self.scope[5:] if self.scope.startswith("area:") else None, "area_name": None if self.scope.startswith("floor:") else self.engine.scopes.get(self.scope), "floor_id": self.scope[6:] if self.scope.startswith("floor:") else self.engine.area_floors.get(self.scope[5:]) if self.scope.startswith("area:") else None, "floor_name": self.engine.scopes.get(self.scope) if self.scope.startswith("floor:") else self.engine.scopes.get("floor:" + self.engine.area_floors.get(self.scope[5:], "")) if self.scope.startswith("area:") else None}
 
     @callback
     def update_from_engine(self):
