@@ -1,0 +1,168 @@
+from homeassistant.core import callback
+from homeassistant.helpers import area_registry as ar, device_registry as dr, entity_registry as er, label_registry as lr
+from homeassistant.helpers.event import async_track_state_change_event
+from .model import summarize
+from homeassistant.util import slugify
+import logging
+
+_LOGGER = logging.getLogger(__name__)
+
+DOMAIN = "techathome_lighting"
+VERSION = "1.0.2"
+PLATFORMS = ["sensor", "binary_sensor"]
+
+async def async_setup_entry(hass, entry):
+    _LOGGER.info("Tech@Home Lighting %s setup", VERSION)
+    migrate_area_entity_ids(hass, entry)
+    engine = Engine(hass)
+    entry.runtime_data = engine
+    engine.refresh()
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    engine.start()
+    return True
+
+@callback
+def migrate_area_entity_ids(hass, entry):
+    """Normalize integration-owned area IDs using registry identity, not display names."""
+    import re
+
+    registry = er.async_get(hass)
+    counts = dict(migrated=0, unchanged=0, preserved=0, conflicts=0, failed=0)
+    for item in list(er.async_entries_for_config_entry(registry, entry.entry_id)):
+        if item.platform != DOMAIN or not item.unique_id.startswith("area:"):
+            continue
+        scope, metric = item.unique_id.rsplit(":", 1)
+        area_id = scope[5:]
+        domain = item.entity_id.split(".", 1)[0]
+        allowed = {"total", "on", "off", "unavailable", "status"} if domain == "sensor" else {"on"} if domain == "binary_sensor" else set()
+        if not area_id or metric not in allowed:
+            continue
+        target = f"{domain}.{DOMAIN}_area_{slugify(area_id)}_{metric}"
+        old = item.entity_id
+        if old == target:
+            counts["unchanged"] += 1
+            continue
+        # Legacy names derive from display names, which may have changed since creation.
+        # Normalize only IDs matching our namespace and metric; preserve other custom IDs.
+        if not re.fullmatch(rf"{domain}\.{DOMAIN}_[a-z0-9_]+_{metric}(?:_\d+)?", old):
+            counts["preserved"] += 1
+            _LOGGER.warning("Lighting migration: preserving custom ID %s", old)
+            continue
+        if registry.async_get(target) is not None or hass.states.get(target) is not None:
+            counts["conflicts"] += 1
+            _LOGGER.warning("Lighting migration: %s -> %s blocked (occupied)", old, target)
+            continue
+        try:
+            registry.async_update_entity(old, new_entity_id=target)
+        except (ValueError, KeyError):
+            counts["failed"] += 1
+            _LOGGER.exception("Lighting migration: failed %s -> %s", old, target)
+        else:
+            counts["migrated"] += 1
+            _LOGGER.info("Lighting migration: %s -> %s", old, target)
+    _LOGGER.warning("Tech@Home Lighting %s migration summary: %s", VERSION, counts)
+
+
+async def async_unload_entry(hass, entry):
+    if await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
+        entry.runtime_data.stop()
+        return True
+    return False
+
+class Engine:
+    def __init__(self, hass):
+        self.hass = hass
+        self.listeners = []
+        self.unsubs = []
+        self.state_unsub = None
+        self.pending = None
+        self.scopes = {}
+        self.rows = {}
+        self.data = {}
+
+    @callback
+    def start(self):
+        for event in ("entity_registry_updated", "device_registry_updated", "area_registry_updated", "label_registry_updated", "homeassistant_started"):
+            self.unsubs.append(self.hass.bus.async_listen(event, self.schedule))
+        self.refresh()
+
+    @callback
+    def stop(self):
+        for unsub in self.unsubs:
+            unsub()
+        if self.state_unsub:
+            self.state_unsub()
+        if self.pending:
+            self.pending.cancel()
+        self.listeners.clear()
+
+    @callback
+    def schedule(self, event):
+        if event.event_type == "entity_registry_updated":
+            eid = event.data.get("entity_id", "")
+            if not eid.startswith(("light.", "switch.")):
+                return
+        if self.pending is None:
+            self.pending = self.hass.loop.call_soon(self.refresh)
+
+    @callback
+    def refresh(self):
+        self.pending = None
+        labels = {l.name.strip().casefold(): l.label_id for l in lr.async_get(self.hass).async_list_labels()}
+        illumination = labels.get("iluminação")
+        exterior = labels.get("exterior")
+        areas = {a.id: a.name for a in ar.async_get(self.hass).async_list_areas()}
+        devices = dr.async_get(self.hass)
+        rows = {}
+        scopes = {"global": "Global", "interior": "Interior", "exterior": "Exterior"}
+        for e in er.async_get(self.hass).entities.values():
+            if e.domain not in ("light", "switch") or e.disabled_by is not None or not illumination or illumination not in e.labels:
+                continue
+            device = devices.async_get(e.device_id) if e.device_id else None
+            area = e.area_id or (device.area_id if device else None)
+            if area not in areas:
+                area = None
+            outside = exterior is not None and exterior in e.labels
+            rows[e.entity_id] = (area, outside)
+            if area:
+                scopes["area:" + area] = areas[area]
+        if set(rows) != set(self.rows) or self.state_unsub is None:
+            if self.state_unsub:
+                self.state_unsub()
+            self.state_unsub = async_track_state_change_event(self.hass, list(rows), self.state_changed) if rows else None
+        self.rows = rows
+        self.scopes = scopes
+        self.calculate()
+
+    @callback
+    def state_changed(self, event):
+        old, new = event.data.get("old_state"), event.data.get("new_state")
+        if old is None or new is None or old.state != new.state:
+            self.calculate()
+
+    @callback
+    def calculate(self):
+        buckets = {key: [] for key in self.scopes}
+        for eid, (area, outside) in self.rows.items():
+            state = self.hass.states.get(eid)
+            row = (eid, state.state if state else "unknown")
+            buckets["global"].append(row)
+            buckets["exterior" if outside else "interior"].append(row)
+            if area:
+                buckets["area:" + area].append(row)
+        self.data = {key: summarize(rows) for key, rows in buckets.items()}
+        self.members = {key: [eid for eid, _ in rows] for key, rows in buckets.items()}
+        area_keys = [k for k in buckets if k.startswith("area:")]
+        g = self.data["global"]
+        self.diagnostics = {
+            "areas_total": len(area_keys),
+            "areas_on": sum(self.data[k]["on"] > 0 for k in area_keys),
+            "areas_off": sum(self.data[k]["off"] == self.data[k]["total"] for k in area_keys),
+            "areas_unavailable": sum(self.data[k]["unavailable"] > 0 for k in area_keys),
+            "no_area": sum(area is None for area, _ in self.rows.values()),
+            "on_percentage": round(100*g["on"]/g["total"], 1) if g["total"] else 0,
+            "availability_percentage": round(100*(g["total"]-g["unavailable"])/g["total"], 1) if g["total"] else 0,
+        }
+        for listener in tuple(self.listeners):
+            listener()
+
