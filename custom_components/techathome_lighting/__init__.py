@@ -165,4 +165,3 @@ class Engine:
         }
         for listener in tuple(self.listeners):
             listener()
-
