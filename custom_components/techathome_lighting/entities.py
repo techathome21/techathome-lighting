@@ -51,4 +51,3 @@ def setup_dynamic(engine, add, factory, metrics, extra=()):
             add(new)
     engine.listeners.append(sync)
     sync()
-
