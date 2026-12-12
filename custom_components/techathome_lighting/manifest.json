@@ -1,0 +1,12 @@
+{
+  "domain": "techathome_lighting",
+  "name": "Tech@Home Lighting",
+  "version": "1.0.2",
+  "config_flow": true,
+  "documentation": "https://github.com/techathome21/techathome-lighting",
+  "codeowners": [
+    "@techathome21"
+  ],
+  "iot_class": "local_push",
+  "requirements": []
+}
