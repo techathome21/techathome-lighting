@@ -1,0 +1,54 @@
+from homeassistant.core import callback
+from homeassistant.helpers.entity import Entity, DeviceInfo
+from homeassistant.util import slugify
+from . import DOMAIN, VERSION
+from .model import status
+
+class LightingEntity(Entity):
+    _attr_should_poll = False
+    _attr_has_entity_name = True
+
+    def __init__(self, engine, scope, metric, platform):
+        self.engine, self.scope, self.metric = engine, scope, metric
+        self._attr_unique_id = f"{scope}:{metric}"
+        name = engine.scopes[scope]
+        suffix = "area_" + slugify(scope[5:]) + "_" if scope.startswith("area:") else "" if scope == "global" else scope + "_"
+        self.entity_id = f"{platform}.{DOMAIN}_{suffix}{metric}"
+        self._attr_translation_key = metric
+        self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, scope if scope.startswith('area:') else 'global')}, name=f"Tech@Home Lighting - {name}" if scope.startswith('area:') else "Tech@Home Lighting", manufacturer="Tech@Home", sw_version=VERSION, suggested_area=name if scope.startswith('area:') else None)
+        if not scope.startswith('area:') and scope != 'global':
+            self._attr_translation_key = scope + '_' + metric
+
+    @property
+    def available(self):
+        return self.scope in self.engine.data
+
+    @property
+    def extra_state_attributes(self):
+        return {"scope": self.scope, "area_id": self.scope[5:] if self.scope.startswith('area:') else None, "area_name": self.engine.scopes.get(self.scope)}
+
+    @callback
+    def update_from_engine(self):
+        self.async_write_ha_state()
+
+    async def async_added_to_hass(self):
+        self.engine.listeners.append(self.update_from_engine)
+        self.async_on_remove(lambda: self.engine.listeners.remove(self.update_from_engine) if self.update_from_engine in self.engine.listeners else None)
+
+@callback
+def setup_dynamic(engine, add, factory, metrics, extra=()):
+    seen = set()
+    @callback
+    def sync():
+        new = []
+        for scope in engine.scopes:
+            for metric in (*metrics, *(extra if scope == 'global' else ()), *(("exists",) if scope == 'exterior' and factory.__name__ == 'LightingBinary' else ())):
+                key = (scope, metric)
+                if key not in seen:
+                    seen.add(key)
+                    new.append(factory(engine, scope, metric))
+        if new:
+            add(new)
+    engine.listeners.append(sync)
+    sync()
+
