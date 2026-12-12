@@ -1,0 +1,28 @@
+# Changelog
+
+## 1.0.2 — 2026-12-12
+
+First public release, functionally validated in the Tech@Home LAB.
+
+- Automatic lighting discovery using native Home Assistant labels and areas.
+- Global, interior, exterior and per-area sensors and diagnostics.
+- Event-driven updates without polling.
+- Stable area entity IDs based on the internal area ID.
+- Automatic registry migration of legacy area entity IDs, including renamed areas and collision suffixes, preserving unique IDs.
+- Migration diagnostics and device software version.
+- Portuguese, English and French entity name translations; textual states remain Portuguese.
+
+LAB validation: 14 lighting entities, seven areas, 68 integration entities, 42/42 area entity IDs migrated, restart persistence and event updates passed.
+
+Upgrade: back up Home Assistant, review dashboard and automation references, and restart Core after updating. Custom IDs matching the legacy namespace and metric pattern may be renamed; other custom IDs and occupied targets are preserved.
+
+HACS installation and long-term stability in larger installations remain to be verified.
+
+## 1.0.1 — LAB only
+
+- Introduced the area prefix and distinct binary sensor names.
+- Initial migration mechanism, superseded by 1.0.2.
+
+## 1.0.0 — LAB only
+
+- Initial lighting aggregation engine and dynamic discovery.
