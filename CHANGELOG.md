@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.0 — LAB candidate
+
+- Native floor registry discovery and event-driven aggregation by floor ID.
+- Five sensors and one binary sensor per registered floor, including empty floors.
+- Floor ID/name attributes; existing area IDs and unique IDs unchanged.
+- Floor totals include labelled outdoor lighting assigned to that floor; global interior/exterior classification remains unchanged.
+- Removed floors become unavailable until registry cleanup; no automatic deletion of entities.
+- LAB validation pending; no stable release.
+
 ## 1.0.2 — 2026-12-12
 
 First public release, functionally validated in the Tech@Home LAB.
