@@ -40,6 +40,11 @@ def setup_dynamic(engine, add, factory, metrics, extra=()):
     seen = set()
     @callback
     def sync():
+        # A deleted native scope may later be recreated with the same ID.
+        # Keep seen entries for existing areas, even when their last light is removed.
+        seen.difference_update({key for key in seen
+                                if key[0].startswith(("area:", "floor:"))
+                                and key[0] not in engine.structural_scopes})
         new = []
         for scope in engine.scopes:
             for metric in (*metrics, *(extra if scope == 'global' else ()), *(("exists",) if scope == 'exterior' and factory.__name__ == 'LightingBinary' else ())):
