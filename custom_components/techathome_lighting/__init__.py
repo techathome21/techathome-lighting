@@ -8,7 +8,7 @@ import logging
 _LOGGER = logging.getLogger(__name__)
 
 DOMAIN = "techathome_lighting"
-VERSION = "1.1.0"
+VERSION = "1.1.1"
 PLATFORMS = ["sensor", "binary_sensor"]
 
 async def async_setup_entry(hass, entry):
