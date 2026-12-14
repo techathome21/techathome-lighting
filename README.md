@@ -112,3 +112,6 @@ Classificação da integração: `service`, categoria `lighting`. Instalar manua
 
 ### 1.1.2 — LAB lifecycle
 A limpeza usa o ID da config entry, o domínio da integração e o Unique ID do sensor para remover apenas entidades de áreas/pisos inexistentes no registo nativo. Não remove dispositivos físicos, nem entidades por indisponibilidade temporária ou retirada de etiquetas. Dispositivos virtuais vazios podem permanecer nesta versão; a sua remoção não é forçada. Antes de testar, criar backup. Instalar a branch `lab/v1.1.2` manualmente; sem release estável.
+
+### 1.1.3 — LAB Device Lifecycle
+After entity cleanup, remove only empty virtual devices with one integration-owned area/floor identifier and exclusive config-entry ownership, no physical connections or dependent devices, and a deleted native scope. Existing devices retain IDs and user-defined names; generated names follow the native registry. LAB only, backup before upgrading in place. Branch `lab/v1.1.3`.
