@@ -1,11 +1,9 @@
-# V1.1.3 — Release candidate (LAB, 2026-12-14)
+# V1.1.3 — Stable source baseline (2026-12-14)
 
 - Reconcile exclusively owned virtual devices against native area/floor IDs after entity cleanup, including at startup.
 - Preserve global, shared, connected, referenced and nonempty devices (including disabled entities).
 - Normalize generated area/floor device names without changing user-defined names or existing IDs.
-- Manual LAB acceptance: 10/11 passed, T31 partial; see [LAB validation](LAB_VALIDATION_1.1.3.md). Stable release not promoted.
-
-# Changelog
+- Manual LAB acceptance: 10/11 passed, T31 partial; see [LAB validation](LAB_VALIDATION_1.1.3.md). Maintainer approved stable promotion; outstanding safety checks remain documented, not represented as passed.
 
 ## 1.1.2 — LAB candidate
 
