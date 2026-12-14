@@ -2,7 +2,7 @@
 
 Home Assistant custom integration for automatic, event-driven lighting monitoring by native labels, areas and floors.
 
-**Version:** 1.1.2 · **State:** LAB candidate; stable release 1.0.2 unchanged · **Declared minimum:** Home Assistant 2026.11.0 · **License:** MIT
+**Version:** 1.1.3 · **State:** LAB release candidate; stable release 1.0.2 unchanged · **Declared minimum:** Home Assistant 2026.11.0 · **License:** MIT
 
 ## Português
 
@@ -115,3 +115,5 @@ A limpeza usa o ID da config entry, o domínio da integração e o Unique ID do 
 
 ### 1.1.3 — LAB Device Lifecycle
 After entity cleanup, remove only empty virtual devices with one integration-owned area/floor identifier and exclusive config-entry ownership, no physical connections or dependent devices, and a deleted native scope. Existing devices retain IDs and user-defined names; generated names follow the native registry. LAB only, backup before upgrading in place. Branch `lab/v1.1.3`.
+
+LAB acceptance (2026-12-14): [validation report](LAB_VALIDATION_1.1.3.md). Stable 1.0.2 unchanged.
