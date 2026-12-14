@@ -1,3 +1,10 @@
+# V1.1.3 — LAB candidate
+
+- Reconcile exclusively owned virtual devices against native area/floor IDs after entity cleanup, including at startup.
+- Preserve global, shared, connected, referenced and nonempty devices (including disabled entities).
+- Normalize generated area/floor device names without changing user-defined names or existing IDs.
+- Runtime validation pending.
+
 # Changelog
 
 ## 1.1.2 — LAB candidate
