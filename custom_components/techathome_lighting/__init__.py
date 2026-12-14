@@ -8,7 +8,7 @@ import logging
 _LOGGER = logging.getLogger(__name__)
 
 DOMAIN = "techathome_lighting"
-VERSION = "1.1.2"
+VERSION = "1.1.3"
 PLATFORMS = ["sensor", "binary_sensor"]
 
 async def async_setup_entry(hass, entry):
@@ -117,6 +117,7 @@ class Engine:
         floors = {f.floor_id: f.name for f in fr.async_get(self.hass).async_list_floors()}
         self.structural_scopes = {"area:" + aid for aid in areas} | {"floor:" + fid for fid in floors}
         self.cleanup_obsolete()
+        self.sync_devices(areas, floors)
         devices = dr.async_get(self.hass)
         rows = {}
         scopes = {"global": "Global", "interior": "Interior", "exterior": "Exterior"}
@@ -156,6 +157,36 @@ class Engine:
                 continue
             registry.async_remove(item.entity_id)
             _LOGGER.info("Removed obsolete Lighting entity %s (%s)", item.entity_id, scope)
+
+    @callback
+    def sync_devices(self, areas, floors):
+        """Reconcile exclusively owned virtual devices with native registries."""
+        registry = dr.async_get(self.hass)
+        entities = er.async_get(self.hass)
+        for device in list(dr.async_entries_for_config_entry(registry, self.entry_id)):
+            # Never touch shared devices, physical connections or mixed identifiers.
+            if device.config_entries != {self.entry_id} or device.connections:
+                continue
+            if len(device.identifiers) != 1:
+                continue
+            domain, scope = next(iter(device.identifiers))
+            if domain != DOMAIN or not scope.startswith(("area:", "floor:")):
+                continue
+            if scope not in self.structural_scopes:
+                # Include disabled entities and entities from any integration.
+                if any(item.device_id == device.id for item in entities.entities.values()):
+                    continue
+                # Preserve devices referenced by other devices.
+                if any(other.via_device_id == device.id for other in registry.devices.values()):
+                    continue
+                registry.async_remove_device(device.id)
+                _LOGGER.info("Removed obsolete Lighting device %s (%s)", device.id, scope)
+            else:
+                name = floors[scope[6:]] if scope.startswith("floor:") else areas[scope[5:]].name
+                target = f"Tech@Home Lighting - {name}"
+                # name_by_user is deliberately not changed.
+                if device.name != target:
+                    registry.async_update_device(device.id, name=target)
 
     @callback
     def state_changed(self, event):
