@@ -15,7 +15,7 @@ class LightingEntity(Entity):
         suffix = scope.split(":", 1)[0] + "_" + slugify(scope.split(":", 1)[1]) + "_" if scope.startswith(("area:", "floor:")) else "" if scope == "global" else scope + "_"
         self.entity_id = f"{platform}.{DOMAIN}_{suffix}{metric}"
         self._attr_translation_key = metric
-        self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, scope if scope.startswith(('area:', 'floor:')) else 'global')}, name=f"Tech@Home Lighting - Piso {name}" if scope.startswith('floor:') else f"Tech@Home Lighting - {name}" if scope.startswith('area:') else "Tech@Home Lighting", manufacturer="Tech@Home", sw_version=VERSION, suggested_area=name if scope.startswith('area:') else None)
+        self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, scope if scope.startswith(('area:', 'floor:')) else 'global')}, name=f"Tech@Home Lighting - {name}" if scope.startswith(('floor:', 'area:')) else "Tech@Home Lighting", manufacturer="Tech@Home", sw_version=VERSION, suggested_area=name if scope.startswith('area:') else None)
         if not scope.startswith(('area:', 'floor:')) and scope != 'global':
             self._attr_translation_key = scope + '_' + metric
 
