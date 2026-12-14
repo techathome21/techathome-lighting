@@ -8,13 +8,13 @@ import logging
 _LOGGER = logging.getLogger(__name__)
 
 DOMAIN = "techathome_lighting"
-VERSION = "1.1.1"
+VERSION = "1.1.2"
 PLATFORMS = ["sensor", "binary_sensor"]
 
 async def async_setup_entry(hass, entry):
     _LOGGER.info("Tech@Home Lighting %s setup", VERSION)
     migrate_area_entity_ids(hass, entry)
-    engine = Engine(hass)
+    engine = Engine(hass, entry.entry_id)
     entry.runtime_data = engine
     engine.refresh()
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
@@ -70,8 +70,10 @@ async def async_unload_entry(hass, entry):
     return False
 
 class Engine:
-    def __init__(self, hass):
+    def __init__(self, hass, entry_id):
         self.hass = hass
+        self.entry_id = entry_id
+        self.structural_scopes = set()
         self.listeners = []
         self.unsubs = []
         self.state_unsub = None
@@ -113,6 +115,8 @@ class Engine:
         exterior = labels.get("exterior")
         areas = {a.id: a for a in ar.async_get(self.hass).async_list_areas()}
         floors = {f.floor_id: f.name for f in fr.async_get(self.hass).async_list_floors()}
+        self.structural_scopes = {"area:" + aid for aid in areas} | {"floor:" + fid for fid in floors}
+        self.cleanup_obsolete()
         devices = dr.async_get(self.hass)
         rows = {}
         scopes = {"global": "Global", "interior": "Interior", "exterior": "Exterior"}
@@ -136,6 +140,22 @@ class Engine:
         self.rows = rows
         self.scopes = scopes
         self.calculate()
+
+    @callback
+    def cleanup_obsolete(self):
+        """Remove only our registry entries whose native area/floor no longer exists."""
+        registry = er.async_get(self.hass)
+        for item in list(er.async_entries_for_config_entry(registry, self.entry_id)):
+            if item.platform != DOMAIN or item.domain not in ("sensor", "binary_sensor"):
+                continue
+            scope, sep, metric = item.unique_id.rpartition(":")
+            if not sep or not scope.startswith(("area:", "floor:")):
+                continue
+            allowed = {"total", "on", "off", "unavailable", "status"} if item.domain == "sensor" else {"on"}
+            if metric not in allowed or scope in self.structural_scopes:
+                continue
+            registry.async_remove(item.entity_id)
+            _LOGGER.info("Removed obsolete Lighting entity %s (%s)", item.entity_id, scope)
 
     @callback
     def state_changed(self, event):
