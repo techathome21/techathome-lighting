@@ -2,7 +2,7 @@
 
 Home Assistant custom integration for automatic, event-driven lighting monitoring by native labels, areas and floors.
 
-**Version:** 1.1.1 · **State:** LAB candidate; stable release 1.0.2 unchanged · **Declared minimum:** Home Assistant 2026.11.0 · **License:** MIT
+**Version:** 1.1.2 · **State:** LAB candidate; stable release 1.0.2 unchanged · **Declared minimum:** Home Assistant 2026.11.0 · **License:** MIT
 
 ## Português
 
@@ -109,3 +109,6 @@ Cada piso nativo HA recebe cinco sensores (`total`, `on`, `off`, `unavailable`, 
 
 ### 1.1.1 — LAB correction
 Classificação da integração: `service`, categoria `lighting`. Instalar manualmente a partir de `lab/v1.1.1` e reiniciar o Core. O motor de pisos e o contrato de entidades da 1.1.0 permanecem inalterados. Validação real da instalação e apresentação na interface pendente.
+
+### 1.1.2 — LAB lifecycle
+A limpeza usa o ID da config entry, o domínio da integração e o Unique ID do sensor para remover apenas entidades de áreas/pisos inexistentes no registo nativo. Não remove dispositivos físicos, nem entidades por indisponibilidade temporária ou retirada de etiquetas. Dispositivos virtuais vazios podem permanecer nesta versão; a sua remoção não é forçada. Antes de testar, criar backup. Instalar a branch `lab/v1.1.2` manualmente; sem release estável.
