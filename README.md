@@ -1,8 +1,8 @@
 # Tech@Home Lighting
 
-Home Assistant custom integration for automatic, event-driven lighting monitoring by native labels and areas.
+Home Assistant custom integration for automatic, event-driven lighting monitoring by native labels, areas and floors.
 
-**Version:** 1.0.2 · **State:** LAB validated on 12 December 2026 · **Declared minimum:** Home Assistant 2026.11.0 · **License:** MIT
+**Version:** 1.1.3 · **State:** Stable source baseline (maintainer-approved 2026-12-14) · **Declared minimum:** Home Assistant 2026.11.0 · **License:** MIT
 
 ## Português
 
@@ -31,7 +31,7 @@ A descoberta e as atualizações são orientadas a eventos; a integração não 
 
 ### Entidades e atributos
 
-Existem âmbitos global, interior, exterior e por área. Os sensores expõem `total`, `on`, `off`, `unavailable` e `status`; o âmbito global acrescenta diagnósticos de áreas, entidades sem área e percentagens. Os sensores binários indicam iluminação ativa e, no exterior, a existência de iluminação.
+Existem âmbitos global, interior, exterior, por área e por piso nativo. Os sensores expõem `total`, `on`, `off`, `unavailable` e `status`; o âmbito global acrescenta diagnósticos de áreas, entidades sem área e percentagens. Os sensores binários indicam iluminação ativa e, no exterior, a existência de iluminação.
 
 Contrato de Entity ID:
 
@@ -40,6 +40,7 @@ techathome_lighting_<metric>
 techathome_lighting_interior_<metric>
 techathome_lighting_exterior_<metric>
 techathome_lighting_area_<area_id>_<metric>
+techathome_lighting_floor_<floor_id>_<metric>
 ```
 
 Cada entidade preserva os atributos `scope`, `area_id` e `area_name`. O `area_id` é a identidade estável; `area_name` é apenas a designação apresentada.
@@ -91,7 +92,7 @@ Discovery and updates are event-driven. The integration does not poll and does n
 
 ### Entities, migration, and support
 
-Global, indoor, outdoor, and per-area scopes provide `total`, `on`, `off`, `unavailable`, and `status` sensors. Global diagnostics add area counts, unassigned entities, and percentages. Binary sensors report active lighting and outdoor-lighting existence. Every entity exposes `scope`, `area_id`, and `area_name`.
+Global, indoor, outdoor, per-area and per-floor scopes provide `total`, `on`, `off`, `unavailable`, and `status` sensors. Global diagnostics add area counts, unassigned entities, and percentages. Binary sensors report active lighting and outdoor-lighting existence. Every entity exposes `scope`, `area_id`, and `area_name`.
 
 Version 1.0.2 normalizes legacy area-name Entity IDs to stable area IDs, including `_2` suffixes, without changing Unique IDs. Occupied targets and custom IDs outside the legacy pattern are preserved. Review dashboard and automation references after upgrading.
 
@@ -102,3 +103,9 @@ Long-term stability, larger installations, and HACS installation/update of this 
 ## Development and releases
 
 The repository includes independent simulated regression tests plus Python, JSON, HACS, and Hassfest validation. See [RELEASING.md](RELEASING.md) for the manual semantic-versioning process and [CHANGELOG.md](CHANGELOG.md) for release history.
+
+## 1.1.3 — Stable source baseline
+
+Native floors have five sensors and one binary sensor, including empty floors. Scope `floor:<floor_id>`, attributes `floor_id`, `floor_name`; IDs use slugified native IDs. Areas retain stable IDs. Outdoor circuits assigned to a floor count in that floor without changing indoor/outdoor totals. Deleted native scopes are reconciled on refresh/startup: only integration-owned entities and exclusively owned empty virtual devices without connections or dependents are removed. Generated device names follow native names; user names are preserved. Removing labels or temporary unavailability does not delete existing native scopes.
+
+Maintainer approved promotion on 2026-12-14. [LAB report](LAB_VALIDATION_1.1.3.md): 10/11 passed, T31 partial; remaining checks are not claimed as passed. Back up before upgrading. Formal tag/release and HACS installation are separate steps.

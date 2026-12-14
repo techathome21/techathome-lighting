@@ -1,4 +1,31 @@
-# Changelog
+# V1.1.3 — Stable source baseline (2026-12-14)
+
+- Reconcile exclusively owned virtual devices against native area/floor IDs after entity cleanup, including at startup.
+- Preserve global, shared, connected, referenced and nonempty devices (including disabled entities).
+- Normalize generated area/floor device names without changing user-defined names or existing IDs.
+- Manual LAB acceptance: 10/11 passed, T31 partial; see [LAB validation](LAB_VALIDATION_1.1.3.md). Maintainer approved stable promotion; outstanding safety checks remain documented, not represented as passed.
+
+## 1.1.2 — LAB candidate
+
+- Remove integration-owned registry entities for permanently deleted native areas/floors, including leftovers from earlier versions, on refresh/startup.
+- Preserve entities for existing scopes, including temporarily unavailable lights and areas without labelled lights.
+- Permit rediscovery of a deleted and recreated scope. Rapid deletion/recreation race and empty device registry cleanup require further validation; no automatic device deletion in this candidate.
+- Keep existing service classification and metric contract. LAB validation pending.
+
+## 1.1.1 — LAB candidate
+
+- Classify Lighting as a service rather than a helper; keep only the lighting category.
+- Preserve the floor aggregation engine and entity contract of 1.1.0.
+- No stable release; HA UI and runtime validation pending.
+
+## 1.1.0 — LAB candidate
+
+- Native floor registry discovery and event-driven aggregation by floor ID.
+- Five sensors and one binary sensor per registered floor, including empty floors.
+- Floor ID/name attributes; existing area IDs and unique IDs unchanged.
+- Floor totals include labelled outdoor lighting assigned to that floor; global interior/exterior classification remains unchanged.
+- Removed floors become unavailable until registry cleanup; no automatic deletion of entities.
+- LAB validation pending; no stable release.
 
 ## 1.0.2 — 2026-12-12
 

@@ -1,5 +1,5 @@
 from homeassistant.core import callback
-from homeassistant.helpers import area_registry as ar, device_registry as dr, entity_registry as er, label_registry as lr
+from homeassistant.helpers import area_registry as ar, device_registry as dr, entity_registry as er, label_registry as lr, floor_registry as fr
 from homeassistant.helpers.event import async_track_state_change_event
 from .model import summarize
 from homeassistant.util import slugify
@@ -8,13 +8,13 @@ import logging
 _LOGGER = logging.getLogger(__name__)
 
 DOMAIN = "techathome_lighting"
-VERSION = "1.0.2"
+VERSION = "1.1.3"
 PLATFORMS = ["sensor", "binary_sensor"]
 
 async def async_setup_entry(hass, entry):
     _LOGGER.info("Tech@Home Lighting %s setup", VERSION)
     migrate_area_entity_ids(hass, entry)
-    engine = Engine(hass)
+    engine = Engine(hass, entry.entry_id)
     entry.runtime_data = engine
     engine.refresh()
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
@@ -70,8 +70,10 @@ async def async_unload_entry(hass, entry):
     return False
 
 class Engine:
-    def __init__(self, hass):
+    def __init__(self, hass, entry_id):
         self.hass = hass
+        self.entry_id = entry_id
+        self.structural_scopes = set()
         self.listeners = []
         self.unsubs = []
         self.state_unsub = None
@@ -82,7 +84,7 @@ class Engine:
 
     @callback
     def start(self):
-        for event in ("entity_registry_updated", "device_registry_updated", "area_registry_updated", "label_registry_updated", "homeassistant_started"):
+        for event in ("entity_registry_updated", "device_registry_updated", "area_registry_updated", "floor_registry_updated", "label_registry_updated", "homeassistant_started"):
             self.unsubs.append(self.hass.bus.async_listen(event, self.schedule))
         self.refresh()
 
@@ -111,10 +113,16 @@ class Engine:
         labels = {l.name.strip().casefold(): l.label_id for l in lr.async_get(self.hass).async_list_labels()}
         illumination = labels.get("iluminação")
         exterior = labels.get("exterior")
-        areas = {a.id: a.name for a in ar.async_get(self.hass).async_list_areas()}
+        areas = {a.id: a for a in ar.async_get(self.hass).async_list_areas()}
+        floors = {f.floor_id: f.name for f in fr.async_get(self.hass).async_list_floors()}
+        self.structural_scopes = {"area:" + aid for aid in areas} | {"floor:" + fid for fid in floors}
+        self.cleanup_obsolete()
+        self.sync_devices(areas, floors)
         devices = dr.async_get(self.hass)
         rows = {}
         scopes = {"global": "Global", "interior": "Interior", "exterior": "Exterior"}
+        scopes.update({"floor:" + fid: name for fid, name in floors.items()})
+        self.area_floors = {aid: a.floor_id for aid, a in areas.items() if a.floor_id in floors}
         for e in er.async_get(self.hass).entities.values():
             if e.domain not in ("light", "switch") or e.disabled_by is not None or not illumination or illumination not in e.labels:
                 continue
@@ -125,7 +133,7 @@ class Engine:
             outside = exterior is not None and exterior in e.labels
             rows[e.entity_id] = (area, outside)
             if area:
-                scopes["area:" + area] = areas[area]
+                scopes["area:" + area] = areas[area].name
         if set(rows) != set(self.rows) or self.state_unsub is None:
             if self.state_unsub:
                 self.state_unsub()
@@ -133,6 +141,52 @@ class Engine:
         self.rows = rows
         self.scopes = scopes
         self.calculate()
+
+    @callback
+    def cleanup_obsolete(self):
+        """Remove only our registry entries whose native area/floor no longer exists."""
+        registry = er.async_get(self.hass)
+        for item in list(er.async_entries_for_config_entry(registry, self.entry_id)):
+            if item.platform != DOMAIN or item.domain not in ("sensor", "binary_sensor"):
+                continue
+            scope, sep, metric = item.unique_id.rpartition(":")
+            if not sep or not scope.startswith(("area:", "floor:")):
+                continue
+            allowed = {"total", "on", "off", "unavailable", "status"} if item.domain == "sensor" else {"on"}
+            if metric not in allowed or scope in self.structural_scopes:
+                continue
+            registry.async_remove(item.entity_id)
+            _LOGGER.info("Removed obsolete Lighting entity %s (%s)", item.entity_id, scope)
+
+    @callback
+    def sync_devices(self, areas, floors):
+        """Reconcile exclusively owned virtual devices with native registries."""
+        registry = dr.async_get(self.hass)
+        entities = er.async_get(self.hass)
+        for device in list(dr.async_entries_for_config_entry(registry, self.entry_id)):
+            # Never touch shared devices, physical connections or mixed identifiers.
+            if device.config_entries != {self.entry_id} or device.connections:
+                continue
+            if len(device.identifiers) != 1:
+                continue
+            domain, scope = next(iter(device.identifiers))
+            if domain != DOMAIN or not scope.startswith(("area:", "floor:")):
+                continue
+            if scope not in self.structural_scopes:
+                # Include disabled entities and entities from any integration.
+                if any(item.device_id == device.id for item in entities.entities.values()):
+                    continue
+                # Preserve devices referenced by other devices.
+                if any(other.via_device_id == device.id for other in registry.devices.values()):
+                    continue
+                registry.async_remove_device(device.id)
+                _LOGGER.info("Removed obsolete Lighting device %s (%s)", device.id, scope)
+            else:
+                name = floors[scope[6:]] if scope.startswith("floor:") else areas[scope[5:]].name
+                target = f"Tech@Home Lighting - {name}"
+                # name_by_user is deliberately not changed.
+                if device.name != target:
+                    registry.async_update_device(device.id, name=target)
 
     @callback
     def state_changed(self, event):
@@ -150,6 +204,8 @@ class Engine:
             buckets["exterior" if outside else "interior"].append(row)
             if area:
                 buckets["area:" + area].append(row)
+                if floor := self.area_floors.get(area):
+                    buckets["floor:" + floor].append(row)
         self.data = {key: summarize(rows) for key, rows in buckets.items()}
         self.members = {key: [eid for eid, _ in rows] for key, rows in buckets.items()}
         area_keys = [k for k in buckets if k.startswith("area:")]
