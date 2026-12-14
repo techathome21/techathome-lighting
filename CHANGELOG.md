@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1 — LAB candidate
+
+- Classify Lighting as a service rather than a helper; keep only the lighting category.
+- Preserve the floor aggregation engine and entity contract of 1.1.0.
+- No stable release; HA UI and runtime validation pending.
+
 ## 1.1.0 — LAB candidate
 
 - Native floor registry discovery and event-driven aggregation by floor ID.
