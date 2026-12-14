@@ -25,6 +25,9 @@ def item(entity_id, *, area_id=None, device_id=None, labels=(), disabled_by=None
 
 
 def configure_registries(monkeypatch, *, entities, labels, areas, devices=()):
+    for area in areas:
+        if not hasattr(area, "floor_id"):
+            area.floor_id = None
     entity_registry = Registry(entities)
     label_registry = SimpleNamespace(async_list_labels=lambda: list(labels))
     area_registry = SimpleNamespace(async_list_areas=lambda: list(areas))
@@ -34,6 +37,9 @@ def configure_registries(monkeypatch, *, entities, labels, areas, devices=()):
     monkeypatch.setattr(integration.lr, "async_get", lambda hass: label_registry)
     monkeypatch.setattr(integration.ar, "async_get", lambda hass: area_registry)
     monkeypatch.setattr(integration.dr, "async_get", lambda hass: device_registry)
+    monkeypatch.setattr(integration.fr, "async_get", lambda hass: SimpleNamespace(async_list_floors=lambda: []))
+    monkeypatch.setattr(integration.er, "async_entries_for_config_entry", lambda registry, entry_id: [])
+    monkeypatch.setattr(integration.dr, "async_entries_for_config_entry", lambda registry, entry_id: [], raising=False)
     return entity_registry
 
 
@@ -59,7 +65,7 @@ def test_engine_classifies_global_interior_exterior_areas_and_percentages(monkey
         areas=[SimpleNamespace(id="kitchen", name="Cozinha"), SimpleNamespace(id="garden", name="Jardim")],
         devices=[SimpleNamespace(id="garden_device", area_id="garden")],
     )
-    engine = integration.Engine(Hass({"light.kitchen": "on", "switch.garden": "off", "light.unassigned": "unknown"}))
+    engine = integration.Engine(Hass({"light.kitchen": "on", "switch.garden": "off", "light.unassigned": "unknown"}), "entry")
     engine.refresh()
 
     assert engine.data["global"] == {"total": 3, "on": 1, "off": 1, "unavailable": 1}
@@ -85,7 +91,7 @@ def test_engine_handles_no_exterior_and_no_labelled_entities(monkeypatch):
         labels=[SimpleNamespace(name="Iluminação", label_id="lighting")],
         areas=[],
     )
-    engine = integration.Engine(Hass({"light.a": "on"}))
+    engine = integration.Engine(Hass({"light.a": "on"}), "entry")
     engine.refresh()
     assert engine.data["global"]["total"] == 0
     assert engine.data["exterior"]["total"] == 0
@@ -102,7 +108,7 @@ def test_engine_refreshes_after_label_area_and_area_name_changes(monkeypatch):
         labels=[SimpleNamespace(name="Iluminação", label_id="lighting"), SimpleNamespace(name="Exterior", label_id="outside")],
         areas=[area],
     )
-    engine = integration.Engine(Hass({"light.office": "on"}))
+    engine = integration.Engine(Hass({"light.office": "on"}), "entry")
     engine.refresh()
     assert engine.data["global"]["total"] == 0
 

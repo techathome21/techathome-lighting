@@ -1,43 +1,45 @@
-# Tech@Home Lighting V1.0.2
+# Tech@Home Lighting V1.1.3 — Stable
 
-The first official release of Tech@Home Lighting provides event-driven monitoring of Home Assistant lighting circuits using native labels and areas.
+## Português
 
-## Highlights
+### Destaques
 
-- Automatic discovery of enabled `light` and `switch` entities labelled `Iluminação`.
-- Global, indoor, outdoor, and per-area totals, state counts, status sensors, and diagnostics.
-- Outdoor classification through the optional `Exterior` label.
-- Local push/event-driven updates with no polling and no YAML configuration.
-- Stable per-area identities based on internal Home Assistant area IDs.
-- Registry migration for legacy per-area entity IDs, including `_2` collision suffixes, while preserving unique IDs and unrelated custom IDs.
-- Portuguese, English, and French entity-name translations.
+- Descoberta automática, orientada a eventos, de entidades `light` e `switch` com a etiqueta `Iluminação`.
+- Agregação global, interior, exterior, por área e por piso nativo do Home Assistant.
+- Identificadores persistentes baseados nos IDs nativos de áreas e pisos.
+- Reconciliação segura de âmbitos eliminados, limitada a entidades e dispositivos pertencentes à integração.
+- Sem polling, sem YAML e sem envio de comandos aos circuitos monitorizados.
 
-## Requirements
+### Instalação
 
-- Home Assistant 2026.11.0 (declared minimum; compatibility with other versions is not independently claimed).
-- HACS custom repository installation or manual installation.
+Adicione `https://github.com/techathome21/techathome-lighting` ao HACS como repositório personalizado da categoria **Integration**, instale a versão publicada, reinicie o Home Assistant e adicione **Tech@Home Lighting** em **Definições → Dispositivos e Serviços**. O projeto não pertence ao catálogo oficial HACS. Em alternativa, copie `custom_components/techathome_lighting` para `/config/custom_components/`.
 
-## Installation
+### Atualização e rollback
 
-In HACS, add `https://github.com/techathome21/techathome-lighting` as a custom repository in the **Integration** category, install **Tech@Home Lighting**, restart Home Assistant, and add the integration under **Settings → Devices & services**.
+Crie uma cópia de segurança antes da atualização. A V1.1.3 preserva os Unique IDs e o contrato de entidades; reveja referências antigas a Entity IDs por nome de área após a migração iniciada na V1.0.2. Para rollback, restaure a cópia da pasta da integração e reinicie o Home Assistant.
 
-For a manual installation, copy `custom_components/techathome_lighting` into the Home Assistant `/config/custom_components/` directory, restart Home Assistant, and add the integration in the UI.
+### Validação e limitações
 
-Apply the `Iluminação` label directly to monitored `light` and `switch` entities. Also apply `Exterior` to outdoor circuits.
+O relatório [LAB_VALIDATION_1.1.3.md](LAB_VALIDATION_1.1.3.md) regista 10 de 11 casos aprovados e T31 parcial. A instalação/atualização desta release através do HACS, a estabilidade prolongada e instalações de maior dimensão permanecem por validar. Os estados textuais continuam em português.
 
-## LAB validation evidence
+## English
 
-The Tech@Home integrator reported validation on 12 December 2026 with 14 lighting circuits (13 indoor and 1 outdoor), 7 monitored areas, 8 logical devices, and 68 generated entities. All 42 legacy per-area entity IDs were migrated (35 sensors and 7 binary sensors), with no observed migration errors. UI setup, dynamic discovery and reclassification, event updates, area renames, restart persistence, and migration were reported successful.
+### Highlights
 
-These results are historical evidence supplied by Tech@Home; they were not independently executed by Codex on a real Home Assistant instance.
+- Automatic, event-driven discovery of `light` and `switch` entities carrying the `Iluminação` label.
+- Global, indoor, outdoor, per-area, and native-floor aggregation.
+- Persistent identifiers based on native Home Assistant area and floor IDs.
+- Safe reconciliation of deleted scopes, limited to integration-owned entities and devices.
+- No polling, YAML configuration, or control commands to monitored circuits.
 
-## Upgrade and migration notes
+### Installation
 
-Back up Home Assistant before updating and restart Core after installation. Area entity IDs are normalized to the stable `techathome_lighting_area_<area_id>_<metric>` contract. Unique IDs are preserved. Occupied targets and custom entity IDs outside the legacy pattern are preserved. Review dashboards and automations for references to previous entity IDs.
+Add `https://github.com/techathome21/techathome-lighting` to HACS as a custom **Integration** repository, install the published version, restart Home Assistant, and add **Tech@Home Lighting** under **Settings → Devices & services**. The project is not part of the default HACS catalog. Alternatively, copy `custom_components/techathome_lighting` into `/config/custom_components/`.
 
-## Known limitations
+### Update and rollback
 
-- Long-term stability and larger installations remain under evaluation.
-- Textual status sensor values remain in Portuguese.
-- A final installation/update from this GitHub release through HACS remains a LAB acceptance step.
+Create a backup before updating. V1.1.3 preserves Unique IDs and the entity contract; review references to legacy area-name Entity IDs after the migration introduced in V1.0.2. To roll back, restore the previous integration directory and restart Home Assistant.
 
+### Validation and limitations
+
+[LAB_VALIDATION_1.1.3.md](LAB_VALIDATION_1.1.3.md) records 10 of 11 passed cases and a partial T31 result. HACS installation/update of this release, long-term stability, and larger installations remain to be validated. Textual status values remain Portuguese.

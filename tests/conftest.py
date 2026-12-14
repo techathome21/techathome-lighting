@@ -25,6 +25,7 @@ area_registry = _module("homeassistant.helpers.area_registry")
 device_registry = _module("homeassistant.helpers.device_registry")
 entity_registry = _module("homeassistant.helpers.entity_registry")
 label_registry = _module("homeassistant.helpers.label_registry")
+floor_registry = _module("homeassistant.helpers.floor_registry")
 event = _module("homeassistant.helpers.event")
 util = _module("homeassistant.util")
 
@@ -42,13 +43,14 @@ core.callback = callback
 util.slugify = slugify
 event.async_track_state_change_event = lambda hass, entities, callback: lambda: None
 entity_registry.async_entries_for_config_entry = lambda registry, entry_id: list(registry.entries)
-for registry_module in (area_registry, device_registry, entity_registry, label_registry):
+for registry_module in (area_registry, device_registry, entity_registry, label_registry, floor_registry):
     registry_module.async_get = lambda hass: None
 
 helpers.area_registry = area_registry
 helpers.device_registry = device_registry
 helpers.entity_registry = entity_registry
 helpers.label_registry = label_registry
+helpers.floor_registry = floor_registry
 homeassistant.core = core
 homeassistant.helpers = helpers
 homeassistant.util = util

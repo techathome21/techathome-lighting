@@ -30,8 +30,8 @@ def main() -> None:
     init_text = (INTEGRATION / "__init__.py").read_text(encoding="utf-8")
 
     assert manifest["domain"] == INTEGRATION.name
-    assert manifest["version"] == "1.0.2"
-    assert 'VERSION = "1.0.2"' in init_text
+    assert manifest["version"] == "1.1.3"
+    assert 'VERSION = "1.1.3"' in init_text
     assert hacs["homeassistant"] == "2026.11.0"
     assert manifest["requirements"] == []
 
