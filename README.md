@@ -2,7 +2,7 @@
 
 Home Assistant custom integration for automatic, event-driven lighting monitoring by native labels, areas and floors.
 
-**Version:** 1.1.0 · **State:** LAB candidate; stable release 1.0.2 unchanged · **Declared minimum:** Home Assistant 2026.11.0 · **License:** MIT
+**Version:** 1.1.1 · **State:** LAB candidate; stable release 1.0.2 unchanged · **Declared minimum:** Home Assistant 2026.11.0 · **License:** MIT
 
 ## Português
 
@@ -106,3 +106,6 @@ The repository includes independent simulated regression tests plus Python, JSON
 ## 1.1.0 — LAB
 
 Cada piso nativo HA recebe cinco sensores (`total`, `on`, `off`, `unavailable`, `status`) e um binary sensor `on`. IDs: `sensor.techathome_lighting_floor_<floor_id>_<metric>` e `binary_sensor.techathome_lighting_floor_<floor_id>_on` (ID normalizado por slugify). Atributos `scope: floor:<floor_id>`, `floor_id`, `floor_name`. Pisos vazios têm contagem zero; pisos removidos ficam indisponíveis. A iluminação exterior atribuída a um piso também conta nesse piso, sem alterar os totais globais interior/exterior. As áreas sem piso continuam contabilizadas nos âmbitos anteriores. Instalação manual da branch LAB; não é uma release HACS.
+
+### 1.1.1 — LAB correction
+Classificação da integração: `service`, categoria `lighting`. Instalar manualmente a partir de `lab/v1.1.1` e reiniciar o Core. O motor de pisos e o contrato de entidades da 1.1.0 permanecem inalterados. Validação real da instalação e apresentação na interface pendente.
