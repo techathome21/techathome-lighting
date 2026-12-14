@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.2 — LAB candidate
+
+- Remove integration-owned registry entities for permanently deleted native areas/floors, including leftovers from earlier versions, on refresh/startup.
+- Preserve entities for existing scopes, including temporarily unavailable lights and areas without labelled lights.
+- Permit rediscovery of a deleted and recreated scope. Rapid deletion/recreation race and empty device registry cleanup require further validation; no automatic device deletion in this candidate.
+- Keep existing service classification and metric contract. LAB validation pending.
+
 ## 1.1.1 — LAB candidate
 
 - Classify Lighting as a service rather than a helper; keep only the lighting category.
