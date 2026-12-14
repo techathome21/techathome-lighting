@@ -1,6 +1,6 @@
 # Tech@Home Lighting 1.1.3 — LAB validation
 
-Date: 2026-12-14. Status: release candidate, not stable.
+Date: 2026-12-14. Status: stable source promotion approved by maintainer on 2026-12-14; original LAB results preserved.
 
 Manual acceptance results reported by the LAB operator:
 
@@ -22,4 +22,4 @@ Manual acceptance results reported by the LAB operator:
 
 Outstanding: explicit shared-device, disabled-entity and dependent-device protection tests; rapid deletion/recreation race; custom device name preservation; automated regression/CI on this revision; HACS installation/update and larger deployments. No independent live environment access or automated test execution is claimed here.
 
-Do not promote to stable until the outstanding safety checks and release review are completed. Stable 1.0.2 remains unchanged. This branch is the LAB reference for Home Card 0.2.2.
+Original recommendation was to complete outstanding safety checks before promotion. The maintainer subsequently approved stable publication on 2026-12-14. This is a release decision, not additional test evidence. Preserve the previous v1.0.2 tag for rollback. HACS installation, CI and remaining safety checks are not independently confirmed.
